@@ -115,75 +115,7 @@ pub fn is_valid_gene(dna: &str, protein: &str) -> bool {
 
     // Check for premature stop
     let upto_last = &protein[..protein.len() - protein.chars().last().unwrap().len_utf8()];
-    if upto_last.contains('*') {
-        return false;
-    }
-
-    true
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // Expected values from running the reference Python; see the oracle in the commit
-    // message for this batch.
-
-    #[test]
-    fn del_dups_keeps_first_occurrence_order() {
-        // python: del_dups(['b','a','b','c','a']) -> ['b', 'a', 'c']
-        let mut v: Vec<String> = ["b", "a", "b", "c", "a"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
-        del_dups(&mut v);
-        assert_eq!(v, ["b", "a", "c"]);
-
-        // python: del_dups(['x']) -> ['x']
-        let mut v: Vec<String> = vec!["x".to_string()];
-        del_dups(&mut v);
-        assert_eq!(v, ["x"]);
-
-        // python: del_dups([]) -> []
-        let mut v: Vec<String> = vec![];
-        del_dups(&mut v);
-        assert!(v.is_empty());
-    }
-
-    #[test]
-    fn del_dups_works_on_integers_too() {
-        // python: del_dups([3,1,3,2,1]) -> [3, 1, 2]
-        // This arm is live: clean_network.py:83 passes numpy int64 node IDs.
-        let mut v: Vec<i64> = vec![3, 1, 3, 2, 1];
-        del_dups(&mut v);
-        assert_eq!(v, [3, 1, 2]);
-    }
-
-    #[test]
-    fn conv_list_is_identity_on_a_list() {
-        // python: conv_list(['a','b']) -> ['a', 'b'];  conv_list('a') -> ['a']
-        assert_eq!(conv_list(vec!["a".into(), "b".into()]), ["a", "b"]);
-        assert_eq!(conv_list_scalar("a".into()), ["a"]);
-    }
-
-    #[test]
-    fn is_valid_gene_matches_python() {
-        // Each case run through the reference Python.
-        assert!(is_valid_gene("ATGAAA", "MK")); // -> True
-        assert!(!is_valid_gene("ATGA", "MK")); // -> False  (len % 3 != 0)
-        assert!(is_valid_gene("ATGAAA", "XXMKXX")); // -> True   (X stripped both ends)
-        assert!(!is_valid_gene("ATGAAA", "K")); // -> False  (no start codon)
-        assert!(!is_valid_gene("ATGAAA", "M*K")); // -> False  (premature stop)
-        assert!(is_valid_gene("ATGAAA", "MK*")); // -> True   (terminal stop is fine)
-        assert!(is_valid_gene("ATGAAA", "M")); // -> True   (protein[:-1] is "")
-    }
-
-    #[test]
-    #[should_panic(expected = "IndexError")]
-    fn is_valid_gene_raises_on_all_x_protein() {
-        // python: is_valid_gene("ATGAAA", "XXX") -> IndexError
-        is_valid_gene("ATGAAA", "XXX");
-    }
+    !upto_last.contains('*')
 }
 
 // --- vendored from networkx: literal_stringizer ------------------------------------------
@@ -316,4 +248,68 @@ pub enum GmlValue {
     /// An `intbitset` — always ascending.
     IntBitSet(Vec<i64>),
     Tuple(Vec<GmlValue>),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Expected values from running the reference Python; see the oracle in the commit
+    // message for this batch.
+
+    #[test]
+    fn del_dups_keeps_first_occurrence_order() {
+        // python: del_dups(['b','a','b','c','a']) -> ['b', 'a', 'c']
+        let mut v: Vec<String> = ["b", "a", "b", "c", "a"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        del_dups(&mut v);
+        assert_eq!(v, ["b", "a", "c"]);
+
+        // python: del_dups(['x']) -> ['x']
+        let mut v: Vec<String> = vec!["x".to_string()];
+        del_dups(&mut v);
+        assert_eq!(v, ["x"]);
+
+        // python: del_dups([]) -> []
+        let mut v: Vec<String> = vec![];
+        del_dups(&mut v);
+        assert!(v.is_empty());
+    }
+
+    #[test]
+    fn del_dups_works_on_integers_too() {
+        // python: del_dups([3,1,3,2,1]) -> [3, 1, 2]
+        // This arm is live: clean_network.py:83 passes numpy int64 node IDs.
+        let mut v: Vec<i64> = vec![3, 1, 3, 2, 1];
+        del_dups(&mut v);
+        assert_eq!(v, [3, 1, 2]);
+    }
+
+    #[test]
+    fn conv_list_is_identity_on_a_list() {
+        // python: conv_list(['a','b']) -> ['a', 'b'];  conv_list('a') -> ['a']
+        assert_eq!(conv_list(vec!["a".into(), "b".into()]), ["a", "b"]);
+        assert_eq!(conv_list_scalar("a".into()), ["a"]);
+    }
+
+    #[test]
+    fn is_valid_gene_matches_python() {
+        // Each case run through the reference Python.
+        assert!(is_valid_gene("ATGAAA", "MK")); // -> True
+        assert!(!is_valid_gene("ATGA", "MK")); // -> False  (len % 3 != 0)
+        assert!(is_valid_gene("ATGAAA", "XXMKXX")); // -> True   (X stripped both ends)
+        assert!(!is_valid_gene("ATGAAA", "K")); // -> False  (no start codon)
+        assert!(!is_valid_gene("ATGAAA", "M*K")); // -> False  (premature stop)
+        assert!(is_valid_gene("ATGAAA", "MK*")); // -> True   (terminal stop is fine)
+        assert!(is_valid_gene("ATGAAA", "M")); // -> True   (protein[:-1] is "")
+    }
+
+    #[test]
+    #[should_panic(expected = "IndexError")]
+    fn is_valid_gene_raises_on_all_x_protein() {
+        // python: is_valid_gene("ATGAAA", "XXX") -> IndexError
+        is_valid_gene("ATGAAA", "XXX");
+    }
 }
